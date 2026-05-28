@@ -1,0 +1,886 @@
+<!DOCTYPE html>
+
+<html>
+
+<head>
+
+<meta charset="utf-8" />
+<meta name="generator" content="pandoc" />
+<meta http-equiv="X-UA-Compatible" content="IE=EDGE" />
+
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+
+
+
+<title>Equivalence Patterns and Canonicalisation Modes</title>
+
+<script>// Pandoc 2.9 adds attributes on both header and div. We remove the former (to
+// be compatible with the behavior of Pandoc < 2.8).
+document.addEventListener('DOMContentLoaded', function(e) {
+  var hs = document.querySelectorAll("div.section[class*='level'] > :first-child");
+  var i, h, a;
+  for (i = 0; i < hs.length; i++) {
+    h = hs[i];
+    if (!/^h[1-6]$/i.test(h.tagName)) continue;  // it should be a header h1-h6
+    a = h.attributes;
+    while (a.length > 0) h.removeAttribute(a[0].name);
+  }
+});
+</script>
+<script>// Hide empty <a> tag within highlighted CodeBlock for screen reader accessibility (see https://github.com/jgm/pandoc/issues/6352#issuecomment-626106786) -->
+// v0.0.1
+// Written by JooYoung Seo (jooyoung@psu.edu) and Atsushi Yasumoto on June 1st, 2020.
+
+document.addEventListener('DOMContentLoaded', function() {
+  const codeList = document.getElementsByClassName("sourceCode");
+  for (var i = 0; i < codeList.length; i++) {
+    var linkList = codeList[i].getElementsByTagName('a');
+    for (var j = 0; j < linkList.length; j++) {
+      if (linkList[j].innerHTML === "") {
+        linkList[j].setAttribute('aria-hidden', 'true');
+      }
+    }
+  }
+});
+</script>
+
+<style type="text/css">
+  code{white-space: pre-wrap;}
+  span.smallcaps{font-variant: small-caps;}
+  span.underline{text-decoration: underline;}
+  div.column{display: inline-block; vertical-align: top; width: 50%;}
+  div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+  ul.task-list{list-style: none;}
+    </style>
+
+
+
+<style type="text/css">
+  code {
+    white-space: pre;
+  }
+  .sourceCode {
+    overflow: visible;
+  }
+</style>
+<style type="text/css" data-origin="pandoc">
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+    color: #aaaaaa;
+  }
+pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+code span.al { color: #ff0000; font-weight: bold; } /* Alert */
+code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } /* Annotation */
+code span.at { color: #7d9029; } /* Attribute */
+code span.bn { color: #40a070; } /* BaseN */
+code span.bu { } /* BuiltIn */
+code span.cf { color: #007020; font-weight: bold; } /* ControlFlow */
+code span.ch { color: #4070a0; } /* Char */
+code span.cn { color: #880000; } /* Constant */
+code span.co { color: #60a0b0; font-style: italic; } /* Comment */
+code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } /* CommentVar */
+code span.do { color: #ba2121; font-style: italic; } /* Documentation */
+code span.dt { color: #902000; } /* DataType */
+code span.dv { color: #40a070; } /* DecVal */
+code span.er { color: #ff0000; font-weight: bold; } /* Error */
+code span.ex { } /* Extension */
+code span.fl { color: #40a070; } /* Float */
+code span.fu { color: #06287e; } /* Function */
+code span.im { } /* Import */
+code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } /* Information */
+code span.kw { color: #007020; font-weight: bold; } /* Keyword */
+code span.op { color: #666666; } /* Operator */
+code span.ot { color: #007020; } /* Other */
+code span.pp { color: #bc7a00; } /* Preprocessor */
+code span.sc { color: #4070a0; } /* SpecialChar */
+code span.ss { color: #bb6688; } /* SpecialString */
+code span.st { color: #4070a0; } /* String */
+code span.va { color: #19177c; } /* Variable */
+code span.vs { color: #4070a0; } /* VerbatimString */
+code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warning */
+
+</style>
+<script>
+// apply pandoc div.sourceCode style to pre.sourceCode instead
+(function() {
+  var sheets = document.styleSheets;
+  for (var i = 0; i < sheets.length; i++) {
+    if (sheets[i].ownerNode.dataset["origin"] !== "pandoc") continue;
+    try { var rules = sheets[i].cssRules; } catch (e) { continue; }
+    var j = 0;
+    while (j < rules.length) {
+      var rule = rules[j];
+      // check if there is a div.sourceCode rule
+      if (rule.type !== rule.STYLE_RULE || rule.selectorText !== "div.sourceCode") {
+        j++;
+        continue;
+      }
+      var style = rule.style.cssText;
+      // check if color or background-color is set
+      if (rule.style.color === '' && rule.style.backgroundColor === '') {
+        j++;
+        continue;
+      }
+      // replace div.sourceCode by a pre.sourceCode rule
+      sheets[i].deleteRule(j);
+      sheets[i].insertRule('pre.sourceCode{' + style + '}', j);
+    }
+  }
+})();
+</script>
+
+
+
+
+<style type="text/css">body {
+background-color: #fff;
+margin: 1em auto;
+max-width: 700px;
+overflow: visible;
+padding-left: 2em;
+padding-right: 2em;
+font-family: "Open Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
+font-size: 14px;
+line-height: 1.35;
+}
+#TOC {
+clear: both;
+margin: 0 0 10px 10px;
+padding: 4px;
+width: 400px;
+border: 1px solid #CCCCCC;
+border-radius: 5px;
+background-color: #f6f6f6;
+font-size: 13px;
+line-height: 1.3;
+}
+#TOC .toctitle {
+font-weight: bold;
+font-size: 15px;
+margin-left: 5px;
+}
+#TOC ul {
+padding-left: 40px;
+margin-left: -1.5em;
+margin-top: 5px;
+margin-bottom: 5px;
+}
+#TOC ul ul {
+margin-left: -2em;
+}
+#TOC li {
+line-height: 16px;
+}
+table {
+margin: 1em auto;
+border-width: 1px;
+border-color: #DDDDDD;
+border-style: outset;
+border-collapse: collapse;
+}
+table th {
+border-width: 2px;
+padding: 5px;
+border-style: inset;
+}
+table td {
+border-width: 1px;
+border-style: inset;
+line-height: 18px;
+padding: 5px 5px;
+}
+table, table th, table td {
+border-left-style: none;
+border-right-style: none;
+}
+table thead, table tr.even {
+background-color: #f7f7f7;
+}
+p {
+margin: 0.5em 0;
+}
+blockquote {
+background-color: #f6f6f6;
+padding: 0.25em 0.75em;
+}
+hr {
+border-style: solid;
+border: none;
+border-top: 1px solid #777;
+margin: 28px 0;
+}
+dl {
+margin-left: 0;
+}
+dl dd {
+margin-bottom: 13px;
+margin-left: 13px;
+}
+dl dt {
+font-weight: bold;
+}
+ul {
+margin-top: 0;
+}
+ul li {
+list-style: circle outside;
+}
+ul ul {
+margin-bottom: 0;
+}
+pre, code {
+background-color: #f7f7f7;
+border-radius: 3px;
+color: #333;
+white-space: pre-wrap; 
+}
+pre {
+border-radius: 3px;
+margin: 5px 0px 10px 0px;
+padding: 10px;
+}
+pre:not([class]) {
+background-color: #f7f7f7;
+}
+code {
+font-family: Consolas, Monaco, 'Courier New', monospace;
+font-size: 85%;
+}
+p > code, li > code {
+padding: 2px 0px;
+}
+div.figure {
+text-align: center;
+}
+img {
+background-color: #FFFFFF;
+padding: 2px;
+border: 1px solid #DDDDDD;
+border-radius: 3px;
+border: 1px solid #CCCCCC;
+margin: 0 5px;
+}
+h1 {
+margin-top: 0;
+font-size: 35px;
+line-height: 40px;
+}
+h2 {
+border-bottom: 4px solid #f7f7f7;
+padding-top: 10px;
+padding-bottom: 2px;
+font-size: 145%;
+}
+h3 {
+border-bottom: 2px solid #f7f7f7;
+padding-top: 10px;
+font-size: 120%;
+}
+h4 {
+border-bottom: 1px solid #f7f7f7;
+margin-left: 8px;
+font-size: 105%;
+}
+h5, h6 {
+border-bottom: 1px solid #ccc;
+font-size: 105%;
+}
+a {
+color: #0033dd;
+text-decoration: none;
+}
+a:hover {
+color: #6666ff; }
+a:visited {
+color: #800080; }
+a:visited:hover {
+color: #BB00BB; }
+a[href^="http:"] {
+text-decoration: underline; }
+a[href^="https:"] {
+text-decoration: underline; }
+
+code > span.kw { color: #555; font-weight: bold; } 
+code > span.dt { color: #902000; } 
+code > span.dv { color: #40a070; } 
+code > span.bn { color: #d14; } 
+code > span.fl { color: #d14; } 
+code > span.ch { color: #d14; } 
+code > span.st { color: #d14; } 
+code > span.co { color: #888888; font-style: italic; } 
+code > span.ot { color: #007020; } 
+code > span.al { color: #ff0000; font-weight: bold; } 
+code > span.fu { color: #900; font-weight: bold; } 
+code > span.er { color: #a61717; background-color: #e3d2d2; } 
+</style>
+
+
+
+
+</head>
+
+<body>
+
+
+
+
+<h1 class="title toc-ignore">Equivalence Patterns and Canonicalisation Modes</h1>
+
+
+
+<div id="introduction" class="section level2">
+<h2>Introduction</h2>
+<p>Two ggplot2 calls can produce identical visual output while being written in structurally different ways — different placement of <code>aes()</code>, different geoms with built-in stat computation vs pre-computed data, or <code>coord_flip()</code> instead of swapped aesthetics. This vignette catalogues the equivalence patterns supported by ggspec, documents which function or mode is needed for each, and flags patterns not yet covered.</p>
+<p>The patterns fall into four tiers:</p>
+<table>
+<colgroup>
+<col width="33%"></col>
+<col width="33%"></col>
+<col width="33%"></col>
+</colgroup>
+<thead>
+<tr class="header">
+<th>Tier</th>
+<th>Entry point</th>
+<th>Key rules applied</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Direct</td>
+<td><code>equiv_plot()</code></td>
+<td>Resolved aes, geom-name subset</td>
+</tr>
+<tr class="even">
+<td>Structural</td>
+<td><code>compare_plots(mode = &quot;structural&quot;)</code></td>
+<td><code>geom_col</code> → <code>geom_bar</code>, layer order</td>
+</tr>
+<tr class="odd">
+<td>Visual</td>
+<td><code>compare_plots(mode = &quot;visual&quot;)</code></td>
+<td><code>coord_flip</code> absorbed, <code>scale_*(name=)</code> / <code>guides()</code> / <code>theme(element_blank())</code> → <code>labs()</code></td>
+</tr>
+<tr class="even">
+<td>Conceptual</td>
+<td><code>compare_plots(mode = &quot;conceptual&quot;)</code></td>
+<td>Boxplot ~ violin ~ jitter; scale limits ~ coord zoom; etc.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Scope note:</strong> Visual equivalence is purely output-based — it calls <code>ggplot_build()</code> and checks that two plots produce the same rendered data, labels, facets, and coordinate system. It does not verify data provenance: two plots backed by different datasets that happen to produce visually identical output (same bar heights, same x-axis labels) will pass visual equivalence. Use structural equivalence when you need to verify that the same data and the same code idiom were used.</p>
+<p>Because <code>ggplot_build()</code> must be called, visual mode also imposes a buildability requirement: both plots must be evaluable with their data accessible in the current R session. Any canonicalisation rule that requires rendering (<code>.norm_coord_flip</code>, <code>.norm_guide_labels</code>, <code>.norm_theme_labels</code>, <code>.sort_layers_by_geom</code>, <code>equiv_rendered</code>) can only appear in visual mode or higher — strict and structural modes are data-free and never call <code>ggplot_build()</code>.</p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true"></a><span class="kw">library</span>(ggspec)</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true"></a><span class="kw">library</span>(ggplot2)</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true"></a><span class="co">#&gt; </span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true"></a><span class="co">#&gt; Attaching package: &#39;ggplot2&#39;</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true"></a><span class="co">#&gt; The following object is masked from &#39;package:ggspec&#39;:</span></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true"></a><span class="co">#&gt; </span></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true"></a><span class="co">#&gt;     is_ggplot</span></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true"></a><span class="kw">library</span>(dplyr)</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true"></a><span class="co">#&gt; </span></span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true"></a><span class="co">#&gt; Attaching package: &#39;dplyr&#39;</span></span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true"></a><span class="co">#&gt; The following objects are masked from &#39;package:stats&#39;:</span></span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true"></a><span class="co">#&gt; </span></span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true"></a><span class="co">#&gt;     filter, lag</span></span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true"></a><span class="co">#&gt; The following objects are masked from &#39;package:base&#39;:</span></span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true"></a><span class="co">#&gt; </span></span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true"></a><span class="co">#&gt;     intersect, setdiff, setequal, union</span></span></code></pre></div>
+<hr />
+</div>
+<div id="inheritance-transparency" class="section level2">
+<h2>1. Inheritance transparency</h2>
+<p>ggspec resolves aesthetic mappings (via <code>spec_aes(inherit = &quot;resolve&quot;)</code>) before any comparison, so different coding styles that yield the same final mapping all pass <code>equiv_plot()</code> directly.</p>
+<div id="global-local-and-mixed-aes" class="section level3">
+<h3>1.1 Global, local, and mixed <code>aes()</code></h3>
+<div class="sourceCode" id="cb2"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true"></a><span class="co"># Global aes — canonical form</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true"></a>p_global &lt;-<span class="st"> </span><span class="kw">ggplot</span>(airquality, <span class="kw">aes</span>(<span class="dt">x =</span> Day, <span class="dt">y =</span> Wind)) <span class="op">+</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true"></a><span class="st">  </span><span class="kw">geom_line</span>() <span class="op">+</span><span class="st"> </span><span class="kw">geom_point</span>()</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true"></a></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true"></a><span class="co"># All aesthetics local to each layer</span></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true"></a>p_local &lt;-<span class="st"> </span><span class="kw">ggplot</span>(airquality) <span class="op">+</span></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true"></a><span class="st">  </span><span class="kw">geom_line</span>(<span class="kw">aes</span>(<span class="dt">x =</span> Day, <span class="dt">y =</span> Wind)) <span class="op">+</span></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true"></a><span class="st">  </span><span class="kw">geom_point</span>(<span class="kw">aes</span>(<span class="dt">x =</span> Day, <span class="dt">y =</span> Wind))</span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true"></a></span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true"></a><span class="co"># Mixed: global x, local y per layer</span></span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true"></a>p_mixed &lt;-<span class="st"> </span><span class="kw">ggplot</span>(airquality, <span class="kw">aes</span>(<span class="dt">x =</span> Day)) <span class="op">+</span></span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true"></a><span class="st">  </span><span class="kw">geom_line</span>(<span class="kw">aes</span>(<span class="dt">y =</span> Wind)) <span class="op">+</span></span>
+<span id="cb2-13"><a href="#cb2-13" aria-hidden="true"></a><span class="st">  </span><span class="kw">geom_point</span>(<span class="kw">aes</span>(<span class="dt">y =</span> Wind))</span></code></pre></div>
+<div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true"></a><span class="kw">equiv_plot</span>(p_global, p_local, <span class="dt">check =</span> <span class="kw">c</span>(<span class="st">&quot;layers&quot;</span>, <span class="st">&quot;aes&quot;</span>))</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true"></a><span class="co">#&gt; [FAIL mode=strict] 1/2 checks passed: Aesthetic mapping issue(s): x-&gt;Day (layer 0), y-&gt;Wind (layer 0).</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true"></a><span class="co">#&gt;   Detail:</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true"></a><span class="co">#&gt; # A tibble: 12 × 9</span></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true"></a><span class="co">#&gt;    check  source layer geom  stat     position aesthetic variable status </span></span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true"></a><span class="co">#&gt;    &lt;chr&gt;  &lt;chr&gt;  &lt;int&gt; &lt;chr&gt; &lt;chr&gt;    &lt;chr&gt;    &lt;chr&gt;     &lt;chr&gt;    &lt;chr&gt;  </span></span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true"></a><span class="co">#&gt;  1 layers ref        0 &lt;NA&gt;  &lt;NA&gt;     &lt;NA&gt;     &lt;NA&gt;      &lt;NA&gt;     &lt;NA&gt;   </span></span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true"></a><span class="co">#&gt;  2 layers ref        1 line  identity identity &lt;NA&gt;      &lt;NA&gt;     &lt;NA&gt;   </span></span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true"></a><span class="co">#&gt;  3 layers ref        2 point identity identity &lt;NA&gt;      &lt;NA&gt;     &lt;NA&gt;   </span></span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true"></a><span class="co">#&gt;  4 layers obs        0 &lt;NA&gt;  &lt;NA&gt;     &lt;NA&gt;     &lt;NA&gt;      &lt;NA&gt;     &lt;NA&gt;   </span></span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true"></a><span class="co">#&gt;  5 layers obs        1 line  identity identity &lt;NA&gt;      &lt;NA&gt;     &lt;NA&gt;   </span></span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true"></a><span class="co">#&gt;  6 layers obs        2 point identity identity &lt;NA&gt;      &lt;NA&gt;     &lt;NA&gt;   </span></span>
+<span id="cb3-13"><a href="#cb3-13" aria-hidden="true"></a><span class="co">#&gt;  7 aes    global     0 &lt;NA&gt;  &lt;NA&gt;     &lt;NA&gt;     x         Day      missing</span></span>
+<span id="cb3-14"><a href="#cb3-14" aria-hidden="true"></a><span class="co">#&gt;  8 aes    global     0 &lt;NA&gt;  &lt;NA&gt;     &lt;NA&gt;     y         Wind     missing</span></span>
+<span id="cb3-15"><a href="#cb3-15" aria-hidden="true"></a><span class="co">#&gt;  9 aes    global     1 line  &lt;NA&gt;     &lt;NA&gt;     x         Day      match  </span></span>
+<span id="cb3-16"><a href="#cb3-16" aria-hidden="true"></a><span class="co">#&gt; 10 aes    global     1 line  &lt;NA&gt;     &lt;NA&gt;     y         Wind     match  </span></span>
+<span id="cb3-17"><a href="#cb3-17" aria-hidden="true"></a><span class="co">#&gt; 11 aes    global     2 point &lt;NA&gt;     &lt;NA&gt;     x         Day      match  </span></span>
+<span id="cb3-18"><a href="#cb3-18" aria-hidden="true"></a><span class="co">#&gt; 12 aes    global     2 point &lt;NA&gt;     &lt;NA&gt;     y         Wind     match</span></span>
+<span id="cb3-19"><a href="#cb3-19" aria-hidden="true"></a><span class="kw">equiv_plot</span>(p_global, p_mixed, <span class="dt">check =</span> <span class="kw">c</span>(<span class="st">&quot;layers&quot;</span>, <span class="st">&quot;aes&quot;</span>))</span>
+<span id="cb3-20"><a href="#cb3-20" aria-hidden="true"></a><span class="co">#&gt; [FAIL mode=strict] 1/2 checks passed: Aesthetic mapping issue(s): y-&gt;Wind (layer 0).</span></span>
+<span id="cb3-21"><a href="#cb3-21" aria-hidden="true"></a><span class="co">#&gt;   Detail:</span></span>
+<span id="cb3-22"><a href="#cb3-22" aria-hidden="true"></a><span class="co">#&gt; # A tibble: 12 × 9</span></span>
+<span id="cb3-23"><a href="#cb3-23" aria-hidden="true"></a><span class="co">#&gt;    check  source layer geom  stat     position aesthetic variable status </span></span>
+<span id="cb3-24"><a href="#cb3-24" aria-hidden="true"></a><span class="co">#&gt;    &lt;chr&gt;  &lt;chr&gt;  &lt;int&gt; &lt;chr&gt; &lt;chr&gt;    &lt;chr&gt;    &lt;chr&gt;     &lt;chr&gt;    &lt;chr&gt;  </span></span>
+<span id="cb3-25"><a href="#cb3-25" aria-hidden="true"></a><span class="co">#&gt;  1 layers ref        0 &lt;NA&gt;  &lt;NA&gt;     &lt;NA&gt;     &lt;NA&gt;      &lt;NA&gt;     &lt;NA&gt;   </span></span>
+<span id="cb3-26"><a href="#cb3-26" aria-hidden="true"></a><span class="co">#&gt;  2 layers ref        1 line  identity identity &lt;NA&gt;      &lt;NA&gt;     &lt;NA&gt;   </span></span>
+<span id="cb3-27"><a href="#cb3-27" aria-hidden="true"></a><span class="co">#&gt;  3 layers ref        2 point identity identity &lt;NA&gt;      &lt;NA&gt;     &lt;NA&gt;   </span></span>
+<span id="cb3-28"><a href="#cb3-28" aria-hidden="true"></a><span class="co">#&gt;  4 layers obs        0 &lt;NA&gt;  &lt;NA&gt;     &lt;NA&gt;     &lt;NA&gt;      &lt;NA&gt;     &lt;NA&gt;   </span></span>
+<span id="cb3-29"><a href="#cb3-29" aria-hidden="true"></a><span class="co">#&gt;  5 layers obs        1 line  identity identity &lt;NA&gt;      &lt;NA&gt;     &lt;NA&gt;   </span></span>
+<span id="cb3-30"><a href="#cb3-30" aria-hidden="true"></a><span class="co">#&gt;  6 layers obs        2 point identity identity &lt;NA&gt;      &lt;NA&gt;     &lt;NA&gt;   </span></span>
+<span id="cb3-31"><a href="#cb3-31" aria-hidden="true"></a><span class="co">#&gt;  7 aes    global     0 &lt;NA&gt;  &lt;NA&gt;     &lt;NA&gt;     y         Wind     missing</span></span>
+<span id="cb3-32"><a href="#cb3-32" aria-hidden="true"></a><span class="co">#&gt;  8 aes    global     0 &lt;NA&gt;  &lt;NA&gt;     &lt;NA&gt;     x         Day      match  </span></span>
+<span id="cb3-33"><a href="#cb3-33" aria-hidden="true"></a><span class="co">#&gt;  9 aes    global     1 line  &lt;NA&gt;     &lt;NA&gt;     x         Day      match  </span></span>
+<span id="cb3-34"><a href="#cb3-34" aria-hidden="true"></a><span class="co">#&gt; 10 aes    global     1 line  &lt;NA&gt;     &lt;NA&gt;     y         Wind     match  </span></span>
+<span id="cb3-35"><a href="#cb3-35" aria-hidden="true"></a><span class="co">#&gt; 11 aes    global     2 point &lt;NA&gt;     &lt;NA&gt;     x         Day      match  </span></span>
+<span id="cb3-36"><a href="#cb3-36" aria-hidden="true"></a><span class="co">#&gt; 12 aes    global     2 point &lt;NA&gt;     &lt;NA&gt;     y         Wind     match</span></span></code></pre></div>
+<p>All three pass. The <code>source</code> column in <code>spec_aes()</code> records where each mapping originates (<code>&quot;global&quot;</code>, <code>&quot;local&quot;</code>, or <code>&quot;resolved&quot;</code>), but the comparison only examines the resolved variable name.</p>
+</div>
+<div id="global-vs-per-layer-data" class="section level3">
+<h3>1.2 Global vs per-layer data</h3>
+<p>Specifying data globally in <code>ggplot()</code> vs attaching it to individual layers is also transparent:</p>
+<div class="sourceCode" id="cb4"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true"></a><span class="co"># Global data</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true"></a>p_data_global &lt;-<span class="st"> </span><span class="kw">ggplot</span>(airquality, <span class="kw">aes</span>(<span class="dt">x =</span> Day, <span class="dt">y =</span> Wind)) <span class="op">+</span></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true"></a><span class="st">  </span><span class="kw">geom_line</span>() <span class="op">+</span><span class="st"> </span><span class="kw">geom_point</span>()</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true"></a></span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true"></a><span class="co"># Per-layer data</span></span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true"></a>p_data_local &lt;-<span class="st"> </span><span class="kw">ggplot</span>() <span class="op">+</span></span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true"></a><span class="st">  </span><span class="kw">geom_line</span>(<span class="kw">aes</span>(<span class="dt">x =</span> Day, <span class="dt">y =</span> Wind), <span class="dt">data =</span> airquality) <span class="op">+</span></span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true"></a><span class="st">  </span><span class="kw">geom_point</span>(<span class="kw">aes</span>(<span class="dt">x =</span> Day, <span class="dt">y =</span> Wind), <span class="dt">data =</span> airquality)</span></code></pre></div>
+<div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true"></a><span class="kw">equiv_plot</span>(p_data_global, p_data_local, <span class="dt">check =</span> <span class="kw">c</span>(<span class="st">&quot;layers&quot;</span>, <span class="st">&quot;aes&quot;</span>))</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true"></a><span class="co">#&gt; [FAIL mode=strict] 0/2 checks passed: data_id mismatch at layer 0 (ref=1, obs=NA); data_id mismatch at layer 1 (ref=NA, obs=1); data_id mismatch at layer 2 (ref=NA, obs=1); Aesthetic mapping issue(s): x-&gt;Day (layer 0), y-&gt;Wind (layer 0).</span></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true"></a><span class="co">#&gt;   Detail:</span></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true"></a><span class="co">#&gt; # A tibble: 12 × 9</span></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true"></a><span class="co">#&gt;    check  source layer geom  stat     position aesthetic variable status </span></span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true"></a><span class="co">#&gt;    &lt;chr&gt;  &lt;chr&gt;  &lt;int&gt; &lt;chr&gt; &lt;chr&gt;    &lt;chr&gt;    &lt;chr&gt;     &lt;chr&gt;    &lt;chr&gt;  </span></span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true"></a><span class="co">#&gt;  1 layers ref        0 &lt;NA&gt;  &lt;NA&gt;     &lt;NA&gt;     &lt;NA&gt;      &lt;NA&gt;     &lt;NA&gt;   </span></span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true"></a><span class="co">#&gt;  2 layers ref        1 line  identity identity &lt;NA&gt;      &lt;NA&gt;     &lt;NA&gt;   </span></span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true"></a><span class="co">#&gt;  3 layers ref        2 point identity identity &lt;NA&gt;      &lt;NA&gt;     &lt;NA&gt;   </span></span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true"></a><span class="co">#&gt;  4 layers obs        0 &lt;NA&gt;  &lt;NA&gt;     &lt;NA&gt;     &lt;NA&gt;      &lt;NA&gt;     &lt;NA&gt;   </span></span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true"></a><span class="co">#&gt;  5 layers obs        1 line  identity identity &lt;NA&gt;      &lt;NA&gt;     &lt;NA&gt;   </span></span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true"></a><span class="co">#&gt;  6 layers obs        2 point identity identity &lt;NA&gt;      &lt;NA&gt;     &lt;NA&gt;   </span></span>
+<span id="cb5-13"><a href="#cb5-13" aria-hidden="true"></a><span class="co">#&gt;  7 aes    global     0 &lt;NA&gt;  &lt;NA&gt;     &lt;NA&gt;     x         Day      missing</span></span>
+<span id="cb5-14"><a href="#cb5-14" aria-hidden="true"></a><span class="co">#&gt;  8 aes    global     0 &lt;NA&gt;  &lt;NA&gt;     &lt;NA&gt;     y         Wind     missing</span></span>
+<span id="cb5-15"><a href="#cb5-15" aria-hidden="true"></a><span class="co">#&gt;  9 aes    global     1 line  &lt;NA&gt;     &lt;NA&gt;     x         Day      match  </span></span>
+<span id="cb5-16"><a href="#cb5-16" aria-hidden="true"></a><span class="co">#&gt; 10 aes    global     1 line  &lt;NA&gt;     &lt;NA&gt;     y         Wind     match  </span></span>
+<span id="cb5-17"><a href="#cb5-17" aria-hidden="true"></a><span class="co">#&gt; 11 aes    global     2 point &lt;NA&gt;     &lt;NA&gt;     x         Day      match  </span></span>
+<span id="cb5-18"><a href="#cb5-18" aria-hidden="true"></a><span class="co">#&gt; 12 aes    global     2 point &lt;NA&gt;     &lt;NA&gt;     y         Wind     match</span></span></code></pre></div>
+<p><code>spec_layers()$data_source</code> is <code>&quot;global&quot;</code> vs <code>&quot;local&quot;</code> in these two plots, but that column is intentionally excluded from all <code>equiv_*</code> comparisons. Where data lives is a stylistic choice that should not penalise a student who achieves the same visual result.</p>
+<p>The same holds for a two-dataset plot where the two layers draw from different data frames (e.g. a base map layer and a data overlay). As long as the geom names and aesthetic mappings of each layer match, <code>equiv_layers()</code> and <code>equiv_aes()</code> pass regardless of how the data frames are distributed across <code>ggplot()</code> and each <code>geom_*()</code> call.</p>
+</div>
+<div id="layer-order" class="section level3">
+<h3>1.3 Layer order</h3>
+<p><code>equiv_layers(exact = FALSE)</code> (the default) performs a subset check on geom names, so layer order does not matter. <code>compare_plots(mode = &quot;structural&quot;)</code> additionally sorts layers into a canonical order before comparison, making <code>exact = TRUE</code> checks order-insensitive too.</p>
+<div class="sourceCode" id="cb6"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true"></a>p_point_line  &lt;-<span class="st"> </span><span class="kw">ggplot</span>(airquality, <span class="kw">aes</span>(Day, Wind)) <span class="op">+</span><span class="st"> </span><span class="kw">geom_point</span>() <span class="op">+</span><span class="st"> </span><span class="kw">geom_line</span>()</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true"></a>p_line_point  &lt;-<span class="st"> </span><span class="kw">ggplot</span>(airquality, <span class="kw">aes</span>(Day, Wind)) <span class="op">+</span><span class="st"> </span><span class="kw">geom_line</span>()  <span class="op">+</span><span class="st"> </span><span class="kw">geom_point</span>()</span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true"></a></span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true"></a><span class="co"># Subset check: passes regardless of order</span></span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true"></a><span class="kw">equiv_layers</span>(p_point_line, p_line_point)</span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true"></a><span class="co">#&gt; [PASS] All expected geoms present.</span></span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true"></a><span class="co">#&gt;   Detail:</span></span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true"></a><span class="co">#&gt; # A tibble: 6 × 5</span></span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true"></a><span class="co">#&gt;   source layer geom  stat     position</span></span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true"></a><span class="co">#&gt;   &lt;chr&gt;  &lt;int&gt; &lt;chr&gt; &lt;chr&gt;    &lt;chr&gt;   </span></span>
+<span id="cb6-11"><a href="#cb6-11" aria-hidden="true"></a><span class="co">#&gt; 1 ref        0 &lt;NA&gt;  &lt;NA&gt;     &lt;NA&gt;    </span></span>
+<span id="cb6-12"><a href="#cb6-12" aria-hidden="true"></a><span class="co">#&gt; 2 ref        1 point identity identity</span></span>
+<span id="cb6-13"><a href="#cb6-13" aria-hidden="true"></a><span class="co">#&gt; 3 ref        2 line  identity identity</span></span>
+<span id="cb6-14"><a href="#cb6-14" aria-hidden="true"></a><span class="co">#&gt; 4 obs        0 &lt;NA&gt;  &lt;NA&gt;     &lt;NA&gt;    </span></span>
+<span id="cb6-15"><a href="#cb6-15" aria-hidden="true"></a><span class="co">#&gt; 5 obs        1 line  identity identity</span></span>
+<span id="cb6-16"><a href="#cb6-16" aria-hidden="true"></a><span class="co">#&gt; 6 obs        2 point identity identity</span></span>
+<span id="cb6-17"><a href="#cb6-17" aria-hidden="true"></a></span>
+<span id="cb6-18"><a href="#cb6-18" aria-hidden="true"></a><span class="co"># Exact check: fails without canonicalisation</span></span>
+<span id="cb6-19"><a href="#cb6-19" aria-hidden="true"></a><span class="kw">equiv_layers</span>(p_point_line, p_line_point, <span class="dt">exact =</span> <span class="ot">TRUE</span>)</span>
+<span id="cb6-20"><a href="#cb6-20" aria-hidden="true"></a><span class="co">#&gt; [FAIL] Expected 2 layer(s) [point, line]; got 2 [line, point].</span></span>
+<span id="cb6-21"><a href="#cb6-21" aria-hidden="true"></a><span class="co">#&gt;   Detail:</span></span>
+<span id="cb6-22"><a href="#cb6-22" aria-hidden="true"></a><span class="co">#&gt; # A tibble: 6 × 5</span></span>
+<span id="cb6-23"><a href="#cb6-23" aria-hidden="true"></a><span class="co">#&gt;   source layer geom  stat     position</span></span>
+<span id="cb6-24"><a href="#cb6-24" aria-hidden="true"></a><span class="co">#&gt;   &lt;chr&gt;  &lt;int&gt; &lt;chr&gt; &lt;chr&gt;    &lt;chr&gt;   </span></span>
+<span id="cb6-25"><a href="#cb6-25" aria-hidden="true"></a><span class="co">#&gt; 1 ref        0 &lt;NA&gt;  &lt;NA&gt;     &lt;NA&gt;    </span></span>
+<span id="cb6-26"><a href="#cb6-26" aria-hidden="true"></a><span class="co">#&gt; 2 ref        1 point identity identity</span></span>
+<span id="cb6-27"><a href="#cb6-27" aria-hidden="true"></a><span class="co">#&gt; 3 ref        2 line  identity identity</span></span>
+<span id="cb6-28"><a href="#cb6-28" aria-hidden="true"></a><span class="co">#&gt; 4 obs        0 &lt;NA&gt;  &lt;NA&gt;     &lt;NA&gt;    </span></span>
+<span id="cb6-29"><a href="#cb6-29" aria-hidden="true"></a><span class="co">#&gt; 5 obs        1 line  identity identity</span></span>
+<span id="cb6-30"><a href="#cb6-30" aria-hidden="true"></a><span class="co">#&gt; 6 obs        2 point identity identity</span></span>
+<span id="cb6-31"><a href="#cb6-31" aria-hidden="true"></a></span>
+<span id="cb6-32"><a href="#cb6-32" aria-hidden="true"></a><span class="co"># Structural mode sorts layers, so exact check passes</span></span>
+<span id="cb6-33"><a href="#cb6-33" aria-hidden="true"></a><span class="kw">compare_plots</span>(p_point_line, p_line_point,</span>
+<span id="cb6-34"><a href="#cb6-34" aria-hidden="true"></a>              <span class="dt">mode =</span> <span class="st">&quot;structural&quot;</span>, <span class="dt">check =</span> <span class="st">&quot;layers&quot;</span>)</span>
+<span id="cb6-35"><a href="#cb6-35" aria-hidden="true"></a><span class="co">#&gt; [PASS mode=structural] 1/1 checks passed</span></span>
+<span id="cb6-36"><a href="#cb6-36" aria-hidden="true"></a><span class="co">#&gt;   Detail:</span></span>
+<span id="cb6-37"><a href="#cb6-37" aria-hidden="true"></a><span class="co">#&gt; # A tibble: 6 × 6</span></span>
+<span id="cb6-38"><a href="#cb6-38" aria-hidden="true"></a><span class="co">#&gt;   check  source layer geom  stat     position</span></span>
+<span id="cb6-39"><a href="#cb6-39" aria-hidden="true"></a><span class="co">#&gt;   &lt;chr&gt;  &lt;chr&gt;  &lt;int&gt; &lt;chr&gt; &lt;chr&gt;    &lt;chr&gt;   </span></span>
+<span id="cb6-40"><a href="#cb6-40" aria-hidden="true"></a><span class="co">#&gt; 1 layers ref        0 &lt;NA&gt;  &lt;NA&gt;     &lt;NA&gt;    </span></span>
+<span id="cb6-41"><a href="#cb6-41" aria-hidden="true"></a><span class="co">#&gt; 2 layers ref        1 line  identity identity</span></span>
+<span id="cb6-42"><a href="#cb6-42" aria-hidden="true"></a><span class="co">#&gt; 3 layers ref        2 point identity identity</span></span>
+<span id="cb6-43"><a href="#cb6-43" aria-hidden="true"></a><span class="co">#&gt; 4 layers obs        0 &lt;NA&gt;  &lt;NA&gt;     &lt;NA&gt;    </span></span>
+<span id="cb6-44"><a href="#cb6-44" aria-hidden="true"></a><span class="co">#&gt; 5 layers obs        1 line  identity identity</span></span>
+<span id="cb6-45"><a href="#cb6-45" aria-hidden="true"></a><span class="co">#&gt; 6 layers obs        2 point identity identity</span></span></code></pre></div>
+<hr />
+</div>
+</div>
+<div id="bar-chart-equivalence" class="section level2">
+<h2>2. Bar chart equivalence</h2>
+<div id="direct-equivalents" class="section level3">
+<h3>2.1 Direct equivalents</h3>
+<p>Global vs local <code>aes()</code> for <code>geom_bar()</code> is the same inheritance story as above:</p>
+<div class="sourceCode" id="cb7"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true"></a>p_ref &lt;-<span class="st"> </span><span class="kw">ggplot</span>(mpg, <span class="kw">aes</span>(<span class="dt">x =</span> class)) <span class="op">+</span><span class="st"> </span><span class="kw">geom_bar</span>()</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true"></a>p_loc &lt;-<span class="st"> </span><span class="kw">ggplot</span>(mpg) <span class="op">+</span><span class="st"> </span><span class="kw">geom_bar</span>(<span class="kw">aes</span>(<span class="dt">x =</span> class))</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true"></a></span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true"></a><span class="kw">equiv_plot</span>(p_ref, p_loc, <span class="dt">check =</span> <span class="kw">c</span>(<span class="st">&quot;layers&quot;</span>, <span class="st">&quot;aes&quot;</span>))</span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true"></a><span class="co">#&gt; [FAIL mode=strict] 1/2 checks passed: Aesthetic mapping issue(s): x-&gt;class (layer 0).</span></span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true"></a><span class="co">#&gt;   Detail:</span></span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true"></a><span class="co">#&gt; # A tibble: 6 × 9</span></span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true"></a><span class="co">#&gt;   check  source layer geom  stat  position aesthetic variable status </span></span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true"></a><span class="co">#&gt;   &lt;chr&gt;  &lt;chr&gt;  &lt;int&gt; &lt;chr&gt; &lt;chr&gt; &lt;chr&gt;    &lt;chr&gt;     &lt;chr&gt;    &lt;chr&gt;  </span></span>
+<span id="cb7-10"><a href="#cb7-10" aria-hidden="true"></a><span class="co">#&gt; 1 layers ref        0 &lt;NA&gt;  &lt;NA&gt;  &lt;NA&gt;     &lt;NA&gt;      &lt;NA&gt;     &lt;NA&gt;   </span></span>
+<span id="cb7-11"><a href="#cb7-11" aria-hidden="true"></a><span class="co">#&gt; 2 layers ref        1 bar   count stack    &lt;NA&gt;      &lt;NA&gt;     &lt;NA&gt;   </span></span>
+<span id="cb7-12"><a href="#cb7-12" aria-hidden="true"></a><span class="co">#&gt; 3 layers obs        0 &lt;NA&gt;  &lt;NA&gt;  &lt;NA&gt;     &lt;NA&gt;      &lt;NA&gt;     &lt;NA&gt;   </span></span>
+<span id="cb7-13"><a href="#cb7-13" aria-hidden="true"></a><span class="co">#&gt; 4 layers obs        1 bar   count stack    &lt;NA&gt;      &lt;NA&gt;     &lt;NA&gt;   </span></span>
+<span id="cb7-14"><a href="#cb7-14" aria-hidden="true"></a><span class="co">#&gt; 5 aes    global     0 &lt;NA&gt;  &lt;NA&gt;  &lt;NA&gt;     x         class    missing</span></span>
+<span id="cb7-15"><a href="#cb7-15" aria-hidden="true"></a><span class="co">#&gt; 6 aes    global     1 bar   &lt;NA&gt;  &lt;NA&gt;     x         class    match</span></span></code></pre></div>
+<p>Pre-counted data with <code>geom_bar(stat = &quot;identity&quot;)</code> also passes <code>equiv_plot()</code> directly. <code>equiv_layers(exact = FALSE)</code> only tests geom names (“bar” in both); <code>equiv_aes(exact = FALSE)</code> uses subset matching, so the extra <code>y = n</code> mapping in the observation does not fail the reference’s <code>x = class</code> requirement:</p>
+<div class="sourceCode" id="cb8"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true"></a>counts &lt;-<span class="st"> </span><span class="kw">count</span>(mpg, class)</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true"></a></span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true"></a>p_identity &lt;-<span class="st"> </span><span class="kw">ggplot</span>(counts, <span class="kw">aes</span>(<span class="dt">x =</span> class, <span class="dt">y =</span> n)) <span class="op">+</span></span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true"></a><span class="st">  </span><span class="kw">geom_bar</span>(<span class="dt">stat =</span> <span class="st">&quot;identity&quot;</span>) <span class="op">+</span><span class="st"> </span><span class="kw">labs</span>(<span class="dt">y =</span> <span class="st">&quot;n&quot;</span>)</span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true"></a></span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true"></a><span class="kw">equiv_plot</span>(p_ref, p_identity, <span class="dt">check =</span> <span class="kw">c</span>(<span class="st">&quot;layers&quot;</span>, <span class="st">&quot;aes&quot;</span>))</span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true"></a><span class="co">#&gt; [PASS mode=strict] 2/2 checks passed</span></span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true"></a><span class="co">#&gt;   Detail:</span></span>
+<span id="cb8-9"><a href="#cb8-9" aria-hidden="true"></a><span class="co">#&gt; # A tibble: 8 × 9</span></span>
+<span id="cb8-10"><a href="#cb8-10" aria-hidden="true"></a><span class="co">#&gt;   check  source layer geom  stat     position aesthetic variable status</span></span>
+<span id="cb8-11"><a href="#cb8-11" aria-hidden="true"></a><span class="co">#&gt;   &lt;chr&gt;  &lt;chr&gt;  &lt;int&gt; &lt;chr&gt; &lt;chr&gt;    &lt;chr&gt;    &lt;chr&gt;     &lt;chr&gt;    &lt;chr&gt; </span></span>
+<span id="cb8-12"><a href="#cb8-12" aria-hidden="true"></a><span class="co">#&gt; 1 layers ref        0 &lt;NA&gt;  &lt;NA&gt;     &lt;NA&gt;     &lt;NA&gt;      &lt;NA&gt;     &lt;NA&gt;  </span></span>
+<span id="cb8-13"><a href="#cb8-13" aria-hidden="true"></a><span class="co">#&gt; 2 layers ref        1 bar   count    stack    &lt;NA&gt;      &lt;NA&gt;     &lt;NA&gt;  </span></span>
+<span id="cb8-14"><a href="#cb8-14" aria-hidden="true"></a><span class="co">#&gt; 3 layers obs        0 &lt;NA&gt;  &lt;NA&gt;     &lt;NA&gt;     &lt;NA&gt;      &lt;NA&gt;     &lt;NA&gt;  </span></span>
+<span id="cb8-15"><a href="#cb8-15" aria-hidden="true"></a><span class="co">#&gt; 4 layers obs        1 bar   identity stack    &lt;NA&gt;      &lt;NA&gt;     &lt;NA&gt;  </span></span>
+<span id="cb8-16"><a href="#cb8-16" aria-hidden="true"></a><span class="co">#&gt; 5 aes    global     0 &lt;NA&gt;  &lt;NA&gt;     &lt;NA&gt;     y         n        extra </span></span>
+<span id="cb8-17"><a href="#cb8-17" aria-hidden="true"></a><span class="co">#&gt; 6 aes    global     1 bar   &lt;NA&gt;     &lt;NA&gt;     y         n        extra </span></span>
+<span id="cb8-18"><a href="#cb8-18" aria-hidden="true"></a><span class="co">#&gt; 7 aes    global     0 &lt;NA&gt;  &lt;NA&gt;     &lt;NA&gt;     x         class    match </span></span>
+<span id="cb8-19"><a href="#cb8-19" aria-hidden="true"></a><span class="co">#&gt; 8 aes    global     1 bar   &lt;NA&gt;     &lt;NA&gt;     x         class    match</span></span></code></pre></div>
+</div>
+<div id="geom_col-structural-mode-required" class="section level3">
+<h3>2.2 <code>geom_col()</code> — structural mode required</h3>
+<p><code>geom_col()</code> is internally <code>GeomCol</code>, whose name is <code>&quot;col&quot;</code>, not <code>&quot;bar&quot;</code>. <code>equiv_layers()</code> therefore fails when the reference uses <code>geom_bar()</code>:</p>
+<div class="sourceCode" id="cb9"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true"></a>p_col &lt;-<span class="st"> </span><span class="kw">ggplot</span>(counts, <span class="kw">aes</span>(<span class="dt">x =</span> class, <span class="dt">y =</span> n)) <span class="op">+</span><span class="st"> </span><span class="kw">geom_col</span>() <span class="op">+</span><span class="st"> </span><span class="kw">labs</span>(<span class="dt">y =</span> <span class="st">&quot;n&quot;</span>)</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true"></a></span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true"></a><span class="co"># Direct comparison fails on the layer check:</span></span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true"></a><span class="kw">equiv_plot</span>(p_ref, p_col, <span class="dt">check =</span> <span class="st">&quot;layers&quot;</span>)</span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true"></a><span class="co">#&gt; [FAIL mode=strict] 0/1 checks passed: Missing geom(s): bar.</span></span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true"></a><span class="co">#&gt;   Detail:</span></span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true"></a><span class="co">#&gt; # A tibble: 4 × 6</span></span>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true"></a><span class="co">#&gt;   check  source layer geom  stat     position</span></span>
+<span id="cb9-9"><a href="#cb9-9" aria-hidden="true"></a><span class="co">#&gt;   &lt;chr&gt;  &lt;chr&gt;  &lt;int&gt; &lt;chr&gt; &lt;chr&gt;    &lt;chr&gt;   </span></span>
+<span id="cb9-10"><a href="#cb9-10" aria-hidden="true"></a><span class="co">#&gt; 1 layers ref        0 &lt;NA&gt;  &lt;NA&gt;     &lt;NA&gt;    </span></span>
+<span id="cb9-11"><a href="#cb9-11" aria-hidden="true"></a><span class="co">#&gt; 2 layers ref        1 bar   count    stack   </span></span>
+<span id="cb9-12"><a href="#cb9-12" aria-hidden="true"></a><span class="co">#&gt; 3 layers obs        0 &lt;NA&gt;  &lt;NA&gt;     &lt;NA&gt;    </span></span>
+<span id="cb9-13"><a href="#cb9-13" aria-hidden="true"></a><span class="co">#&gt; 4 layers obs        1 col   identity stack</span></span>
+<span id="cb9-14"><a href="#cb9-14" aria-hidden="true"></a></span>
+<span id="cb9-15"><a href="#cb9-15" aria-hidden="true"></a><span class="co"># Structural mode applies .rule_geom_col_to_bar, normalising &quot;col&quot; → &quot;bar&quot;:</span></span>
+<span id="cb9-16"><a href="#cb9-16" aria-hidden="true"></a><span class="kw">compare_plots</span>(p_ref, p_col, <span class="dt">mode =</span> <span class="st">&quot;structural&quot;</span>, <span class="dt">check =</span> <span class="st">&quot;layers&quot;</span>)</span>
+<span id="cb9-17"><a href="#cb9-17" aria-hidden="true"></a><span class="co">#&gt; [PASS mode=structural] 1/1 checks passed</span></span>
+<span id="cb9-18"><a href="#cb9-18" aria-hidden="true"></a><span class="co">#&gt;   Detail:</span></span>
+<span id="cb9-19"><a href="#cb9-19" aria-hidden="true"></a><span class="co">#&gt; # A tibble: 4 × 6</span></span>
+<span id="cb9-20"><a href="#cb9-20" aria-hidden="true"></a><span class="co">#&gt;   check  source layer geom  stat     position</span></span>
+<span id="cb9-21"><a href="#cb9-21" aria-hidden="true"></a><span class="co">#&gt;   &lt;chr&gt;  &lt;chr&gt;  &lt;int&gt; &lt;chr&gt; &lt;chr&gt;    &lt;chr&gt;   </span></span>
+<span id="cb9-22"><a href="#cb9-22" aria-hidden="true"></a><span class="co">#&gt; 1 layers ref        0 &lt;NA&gt;  &lt;NA&gt;     &lt;NA&gt;    </span></span>
+<span id="cb9-23"><a href="#cb9-23" aria-hidden="true"></a><span class="co">#&gt; 2 layers ref        1 bar   count    stack   </span></span>
+<span id="cb9-24"><a href="#cb9-24" aria-hidden="true"></a><span class="co">#&gt; 3 layers obs        0 &lt;NA&gt;  &lt;NA&gt;     &lt;NA&gt;    </span></span>
+<span id="cb9-25"><a href="#cb9-25" aria-hidden="true"></a><span class="co">#&gt; 4 layers obs        1 bar   identity stack</span></span></code></pre></div>
+<p>The same applies to any <code>geom_col()</code> combination regardless of whether <code>scale_*</code> or <code>labs()</code> is also present.</p>
+</div>
+<div id="coord_flip-visual-mode-required" class="section level3">
+<h3>2.3 <code>coord_flip()</code> — visual mode required</h3>
+<p>A bar chart written as <code>aes(y = class) + coord_flip()</code> has its x/y aesthetics swapped relative to the canonical <code>aes(x = class)</code> form. <code>equiv_aes()</code> sees <code>&quot;1::x&quot;</code> in the reference but only <code>&quot;1::y&quot;</code> in the observation, so it fails:</p>
+<div class="sourceCode" id="cb10"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true"></a>p_flip &lt;-<span class="st"> </span><span class="kw">ggplot</span>(mpg, <span class="kw">aes</span>(<span class="dt">y =</span> class)) <span class="op">+</span><span class="st"> </span><span class="kw">geom_bar</span>() <span class="op">+</span><span class="st"> </span><span class="kw">coord_flip</span>()</span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true"></a></span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true"></a><span class="co"># Direct aes check fails:</span></span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true"></a><span class="kw">equiv_plot</span>(p_ref, p_flip, <span class="dt">check =</span> <span class="st">&quot;aes&quot;</span>)</span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true"></a><span class="co">#&gt; [FAIL mode=strict] 0/1 checks passed: Aesthetic mapping issue(s): x-&gt;class (layer 0), x-&gt;class (layer 1).</span></span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true"></a><span class="co">#&gt;   Detail:</span></span>
+<span id="cb10-7"><a href="#cb10-7" aria-hidden="true"></a><span class="co">#&gt; # A tibble: 4 × 7</span></span>
+<span id="cb10-8"><a href="#cb10-8" aria-hidden="true"></a><span class="co">#&gt;   check layer geom  aesthetic variable source status </span></span>
+<span id="cb10-9"><a href="#cb10-9" aria-hidden="true"></a><span class="co">#&gt;   &lt;chr&gt; &lt;int&gt; &lt;chr&gt; &lt;chr&gt;     &lt;chr&gt;    &lt;chr&gt;  &lt;chr&gt;  </span></span>
+<span id="cb10-10"><a href="#cb10-10" aria-hidden="true"></a><span class="co">#&gt; 1 aes       0 &lt;NA&gt;  x         class    global missing</span></span>
+<span id="cb10-11"><a href="#cb10-11" aria-hidden="true"></a><span class="co">#&gt; 2 aes       1 bar   x         class    global missing</span></span>
+<span id="cb10-12"><a href="#cb10-12" aria-hidden="true"></a><span class="co">#&gt; 3 aes       0 &lt;NA&gt;  y         class    global extra  </span></span>
+<span id="cb10-13"><a href="#cb10-13" aria-hidden="true"></a><span class="co">#&gt; 4 aes       1 bar   y         class    global extra</span></span>
+<span id="cb10-14"><a href="#cb10-14" aria-hidden="true"></a></span>
+<span id="cb10-15"><a href="#cb10-15" aria-hidden="true"></a><span class="co"># Visual mode applies .rule_coord_flip, swapping x &lt;-&gt; y and replacing</span></span>
+<span id="cb10-16"><a href="#cb10-16" aria-hidden="true"></a><span class="co"># coord_flip with coord_cartesian before comparison:</span></span>
+<span id="cb10-17"><a href="#cb10-17" aria-hidden="true"></a><span class="kw">compare_plots</span>(p_ref, p_flip, <span class="dt">mode =</span> <span class="st">&quot;visual&quot;</span>, <span class="dt">check =</span> <span class="kw">c</span>(<span class="st">&quot;layers&quot;</span>, <span class="st">&quot;aes&quot;</span>, <span class="st">&quot;coord&quot;</span>))</span>
+<span id="cb10-18"><a href="#cb10-18" aria-hidden="true"></a><span class="co">#&gt; [PASS mode=visual] 1/1 checks passed</span></span></code></pre></div>
+<p>This applies equally to <code>geom_col() + coord_flip()</code> and to pre-counted variants. All such plots require <code>mode = &quot;visual&quot;</code> when compared to a non-flipped reference.</p>
+</div>
+<div id="scale-name-vs-labs-visual-mode-required" class="section level3">
+<h3>2.4 Scale <code>name</code> vs <code>labs()</code> — visual mode required</h3>
+<p><code>scale_y_continuous(name = &quot;count&quot;)</code> stores the label inside the scale object; <code>labs(y = &quot;count&quot;)</code> stores it in <code>p$labels</code>. They appear different to <code>equiv_labels()</code> unless visual mode is active:</p>
+<div class="sourceCode" id="cb11"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true"></a>p_scale_name &lt;-<span class="st"> </span><span class="kw">ggplot</span>(counts, <span class="kw">aes</span>(<span class="dt">x =</span> class, <span class="dt">y =</span> n)) <span class="op">+</span></span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true"></a><span class="st">  </span><span class="kw">geom_bar</span>(<span class="dt">stat =</span> <span class="st">&quot;identity&quot;</span>) <span class="op">+</span><span class="st"> </span><span class="kw">scale_y_continuous</span>(<span class="dt">name =</span> <span class="st">&quot;count&quot;</span>)</span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true"></a></span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true"></a>p_labs &lt;-<span class="st"> </span><span class="kw">ggplot</span>(counts, <span class="kw">aes</span>(<span class="dt">x =</span> class, <span class="dt">y =</span> n)) <span class="op">+</span></span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true"></a><span class="st">  </span><span class="kw">geom_bar</span>(<span class="dt">stat =</span> <span class="st">&quot;identity&quot;</span>) <span class="op">+</span><span class="st"> </span><span class="kw">labs</span>(<span class="dt">y =</span> <span class="st">&quot;count&quot;</span>)</span>
+<span id="cb11-6"><a href="#cb11-6" aria-hidden="true"></a></span>
+<span id="cb11-7"><a href="#cb11-7" aria-hidden="true"></a><span class="co"># Visual mode applies .rule_scale_name_to_labels, promoting the scale name</span></span>
+<span id="cb11-8"><a href="#cb11-8" aria-hidden="true"></a><span class="co"># into the labels table:</span></span>
+<span id="cb11-9"><a href="#cb11-9" aria-hidden="true"></a><span class="kw">compare_plots</span>(p_labs, p_scale_name, <span class="dt">mode =</span> <span class="st">&quot;visual&quot;</span>, <span class="dt">check =</span> <span class="st">&quot;labels&quot;</span>)</span>
+<span id="cb11-10"><a href="#cb11-10" aria-hidden="true"></a><span class="co">#&gt; [PASS mode=visual] 1/1 checks passed</span></span>
+<span id="cb11-11"><a href="#cb11-11" aria-hidden="true"></a><span class="co">#&gt;   Detail:</span></span>
+<span id="cb11-12"><a href="#cb11-12" aria-hidden="true"></a><span class="co">#&gt; # A tibble: 1 × 5</span></span>
+<span id="cb11-13"><a href="#cb11-13" aria-hidden="true"></a><span class="co">#&gt;   check  aesthetic label_ref label_obs match</span></span>
+<span id="cb11-14"><a href="#cb11-14" aria-hidden="true"></a><span class="co">#&gt;   &lt;chr&gt;  &lt;chr&gt;     &lt;chr&gt;     &lt;chr&gt;     &lt;lgl&gt;</span></span>
+<span id="cb11-15"><a href="#cb11-15" aria-hidden="true"></a><span class="co">#&gt; 1 labels y         count     count     TRUE</span></span></code></pre></div>
+<hr />
+</div>
+</div>
+<div id="count-plot-equivalence" class="section level2">
+<h2>3. Count plot equivalence</h2>
+<div id="geom_count-variants-direct-equivalents" class="section level3">
+<h3>3.1 <code>geom_count()</code> variants — direct equivalents</h3>
+<p>All coding styles for the same <code>geom_count()</code> plot are equivalent via standard inheritance resolution:</p>
+<div class="sourceCode" id="cb12"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true"></a>p_count_global &lt;-<span class="st"> </span><span class="kw">ggplot</span>(mpg, <span class="kw">aes</span>(<span class="dt">x =</span> drv, <span class="dt">y =</span> class)) <span class="op">+</span><span class="st"> </span><span class="kw">geom_count</span>()</span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true"></a>p_count_local  &lt;-<span class="st"> </span><span class="kw">ggplot</span>(mpg) <span class="op">+</span><span class="st"> </span><span class="kw">geom_count</span>(<span class="kw">aes</span>(<span class="dt">x =</span> drv, <span class="dt">y =</span> class))</span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true"></a>p_count_split  &lt;-<span class="st"> </span><span class="kw">ggplot</span>(mpg, <span class="kw">aes</span>(<span class="dt">x =</span> drv)) <span class="op">+</span><span class="st"> </span><span class="kw">geom_count</span>(<span class="kw">aes</span>(<span class="dt">y =</span> class))</span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true"></a></span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true"></a><span class="kw">equiv_plot</span>(p_count_global, p_count_local, <span class="dt">check =</span> <span class="kw">c</span>(<span class="st">&quot;layers&quot;</span>, <span class="st">&quot;aes&quot;</span>))</span>
+<span id="cb12-6"><a href="#cb12-6" aria-hidden="true"></a><span class="co">#&gt; [FAIL mode=strict] 1/2 checks passed: Aesthetic mapping issue(s): x-&gt;drv (layer 0), y-&gt;class (layer 0).</span></span>
+<span id="cb12-7"><a href="#cb12-7" aria-hidden="true"></a><span class="co">#&gt;   Detail:</span></span>
+<span id="cb12-8"><a href="#cb12-8" aria-hidden="true"></a><span class="co">#&gt; # A tibble: 8 × 9</span></span>
+<span id="cb12-9"><a href="#cb12-9" aria-hidden="true"></a><span class="co">#&gt;   check  source layer geom  stat  position aesthetic variable status </span></span>
+<span id="cb12-10"><a href="#cb12-10" aria-hidden="true"></a><span class="co">#&gt;   &lt;chr&gt;  &lt;chr&gt;  &lt;int&gt; &lt;chr&gt; &lt;chr&gt; &lt;chr&gt;    &lt;chr&gt;     &lt;chr&gt;    &lt;chr&gt;  </span></span>
+<span id="cb12-11"><a href="#cb12-11" aria-hidden="true"></a><span class="co">#&gt; 1 layers ref        0 &lt;NA&gt;  &lt;NA&gt;  &lt;NA&gt;     &lt;NA&gt;      &lt;NA&gt;     &lt;NA&gt;   </span></span>
+<span id="cb12-12"><a href="#cb12-12" aria-hidden="true"></a><span class="co">#&gt; 2 layers ref        1 point sum   identity &lt;NA&gt;      &lt;NA&gt;     &lt;NA&gt;   </span></span>
+<span id="cb12-13"><a href="#cb12-13" aria-hidden="true"></a><span class="co">#&gt; 3 layers obs        0 &lt;NA&gt;  &lt;NA&gt;  &lt;NA&gt;     &lt;NA&gt;      &lt;NA&gt;     &lt;NA&gt;   </span></span>
+<span id="cb12-14"><a href="#cb12-14" aria-hidden="true"></a><span class="co">#&gt; 4 layers obs        1 point sum   identity &lt;NA&gt;      &lt;NA&gt;     &lt;NA&gt;   </span></span>
+<span id="cb12-15"><a href="#cb12-15" aria-hidden="true"></a><span class="co">#&gt; 5 aes    global     0 &lt;NA&gt;  &lt;NA&gt;  &lt;NA&gt;     x         drv      missing</span></span>
+<span id="cb12-16"><a href="#cb12-16" aria-hidden="true"></a><span class="co">#&gt; 6 aes    global     0 &lt;NA&gt;  &lt;NA&gt;  &lt;NA&gt;     y         class    missing</span></span>
+<span id="cb12-17"><a href="#cb12-17" aria-hidden="true"></a><span class="co">#&gt; 7 aes    global     1 point &lt;NA&gt;  &lt;NA&gt;     x         drv      match  </span></span>
+<span id="cb12-18"><a href="#cb12-18" aria-hidden="true"></a><span class="co">#&gt; 8 aes    global     1 point &lt;NA&gt;  &lt;NA&gt;     y         class    match</span></span>
+<span id="cb12-19"><a href="#cb12-19" aria-hidden="true"></a><span class="kw">equiv_plot</span>(p_count_global, p_count_split, <span class="dt">check =</span> <span class="kw">c</span>(<span class="st">&quot;layers&quot;</span>, <span class="st">&quot;aes&quot;</span>))</span>
+<span id="cb12-20"><a href="#cb12-20" aria-hidden="true"></a><span class="co">#&gt; [FAIL mode=strict] 1/2 checks passed: Aesthetic mapping issue(s): y-&gt;class (layer 0).</span></span>
+<span id="cb12-21"><a href="#cb12-21" aria-hidden="true"></a><span class="co">#&gt;   Detail:</span></span>
+<span id="cb12-22"><a href="#cb12-22" aria-hidden="true"></a><span class="co">#&gt; # A tibble: 8 × 9</span></span>
+<span id="cb12-23"><a href="#cb12-23" aria-hidden="true"></a><span class="co">#&gt;   check  source layer geom  stat  position aesthetic variable status </span></span>
+<span id="cb12-24"><a href="#cb12-24" aria-hidden="true"></a><span class="co">#&gt;   &lt;chr&gt;  &lt;chr&gt;  &lt;int&gt; &lt;chr&gt; &lt;chr&gt; &lt;chr&gt;    &lt;chr&gt;     &lt;chr&gt;    &lt;chr&gt;  </span></span>
+<span id="cb12-25"><a href="#cb12-25" aria-hidden="true"></a><span class="co">#&gt; 1 layers ref        0 &lt;NA&gt;  &lt;NA&gt;  &lt;NA&gt;     &lt;NA&gt;      &lt;NA&gt;     &lt;NA&gt;   </span></span>
+<span id="cb12-26"><a href="#cb12-26" aria-hidden="true"></a><span class="co">#&gt; 2 layers ref        1 point sum   identity &lt;NA&gt;      &lt;NA&gt;     &lt;NA&gt;   </span></span>
+<span id="cb12-27"><a href="#cb12-27" aria-hidden="true"></a><span class="co">#&gt; 3 layers obs        0 &lt;NA&gt;  &lt;NA&gt;  &lt;NA&gt;     &lt;NA&gt;      &lt;NA&gt;     &lt;NA&gt;   </span></span>
+<span id="cb12-28"><a href="#cb12-28" aria-hidden="true"></a><span class="co">#&gt; 4 layers obs        1 point sum   identity &lt;NA&gt;      &lt;NA&gt;     &lt;NA&gt;   </span></span>
+<span id="cb12-29"><a href="#cb12-29" aria-hidden="true"></a><span class="co">#&gt; 5 aes    global     0 &lt;NA&gt;  &lt;NA&gt;  &lt;NA&gt;     y         class    missing</span></span>
+<span id="cb12-30"><a href="#cb12-30" aria-hidden="true"></a><span class="co">#&gt; 6 aes    global     0 &lt;NA&gt;  &lt;NA&gt;  &lt;NA&gt;     x         drv      match  </span></span>
+<span id="cb12-31"><a href="#cb12-31" aria-hidden="true"></a><span class="co">#&gt; 7 aes    global     1 point &lt;NA&gt;  &lt;NA&gt;     x         drv      match  </span></span>
+<span id="cb12-32"><a href="#cb12-32" aria-hidden="true"></a><span class="co">#&gt; 8 aes    global     1 point &lt;NA&gt;  &lt;NA&gt;     y         class    match</span></span></code></pre></div>
+</div>
+<div id="geom_pointaessize-n-pre-counted-data-separate-equivalence-group" class="section level3">
+<h3>3.2 <code>geom_point(aes(size = n))</code> + pre-counted data — separate equivalence group</h3>
+<p><code>geom_count()</code> uses <code>GeomCount</code> (geom name <code>&quot;count&quot;</code>). <code>geom_point()</code> uses <code>GeomPoint</code> (geom name <code>&quot;point&quot;</code>). These are different names, so <code>equiv_layers()</code> fails when comparing across the two approaches:</p>
+<div class="sourceCode" id="cb13"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true"></a>mpg_counts &lt;-<span class="st"> </span><span class="kw">count</span>(mpg, drv, class)</span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true"></a></span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true"></a>p_point_sized &lt;-<span class="st"> </span><span class="kw">ggplot</span>(mpg_counts, <span class="kw">aes</span>(<span class="dt">x =</span> drv, <span class="dt">y =</span> class, <span class="dt">size =</span> n)) <span class="op">+</span></span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true"></a><span class="st">  </span><span class="kw">geom_point</span>()</span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true"></a></span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true"></a><span class="co"># Fails: reference has geom &quot;count&quot;, observation has geom &quot;point&quot;</span></span>
+<span id="cb13-7"><a href="#cb13-7" aria-hidden="true"></a><span class="kw">equiv_plot</span>(p_count_global, p_point_sized, <span class="dt">check =</span> <span class="st">&quot;layers&quot;</span>)</span>
+<span id="cb13-8"><a href="#cb13-8" aria-hidden="true"></a><span class="co">#&gt; [PASS mode=strict] 1/1 checks passed</span></span>
+<span id="cb13-9"><a href="#cb13-9" aria-hidden="true"></a><span class="co">#&gt;   Detail:</span></span>
+<span id="cb13-10"><a href="#cb13-10" aria-hidden="true"></a><span class="co">#&gt; # A tibble: 4 × 6</span></span>
+<span id="cb13-11"><a href="#cb13-11" aria-hidden="true"></a><span class="co">#&gt;   check  source layer geom  stat     position</span></span>
+<span id="cb13-12"><a href="#cb13-12" aria-hidden="true"></a><span class="co">#&gt;   &lt;chr&gt;  &lt;chr&gt;  &lt;int&gt; &lt;chr&gt; &lt;chr&gt;    &lt;chr&gt;   </span></span>
+<span id="cb13-13"><a href="#cb13-13" aria-hidden="true"></a><span class="co">#&gt; 1 layers ref        0 &lt;NA&gt;  &lt;NA&gt;     &lt;NA&gt;    </span></span>
+<span id="cb13-14"><a href="#cb13-14" aria-hidden="true"></a><span class="co">#&gt; 2 layers ref        1 point sum      identity</span></span>
+<span id="cb13-15"><a href="#cb13-15" aria-hidden="true"></a><span class="co">#&gt; 3 layers obs        0 &lt;NA&gt;  &lt;NA&gt;     &lt;NA&gt;    </span></span>
+<span id="cb13-16"><a href="#cb13-16" aria-hidden="true"></a><span class="co">#&gt; 4 layers obs        1 point identity identity</span></span></code></pre></div>
+<p>These two plots are visually equivalent but <strong>not spec-equivalent</strong> under the current function set. They form separate equivalence groups:</p>
+<ul>
+<li><strong>Group A</strong> — <code>geom_count()</code> variants: equivalent within the group via <code>equiv_plot()</code>.</li>
+<li><strong>Group B</strong> — <code>geom_point(aes(size = n))</code> + <code>count()</code> variants: equivalent within the group via <code>equiv_plot()</code>.</li>
+</ul>
+<p>Comparing across groups requires a custom canonicalisation rule that rewrites both the geom and the data simultaneously. See <strong>Section 5</strong>.</p>
+<hr />
+</div>
+</div>
+<div id="pre-counted-bar-charts-exhausting-the-equivalence-cases" class="section level2">
+<h2>3.5 Pre-counted bar charts — exhausting the equivalence cases</h2>
+<p>A bar chart of species counts can be written at least four ways:</p>
+<div class="sourceCode" id="cb14"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true"></a><span class="co"># (a) raw data, stat = &quot;count&quot; (default)</span></span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true"></a>penguins <span class="op">|</span><span class="er">&gt;</span><span class="st"> </span><span class="kw">ggplot</span>() <span class="op">+</span><span class="st"> </span><span class="kw">geom_bar</span>(<span class="kw">aes</span>(<span class="dt">x =</span> species))</span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true"></a></span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true"></a><span class="co"># (b) pre-counted, y column named &quot;n&quot;, explicit y-label</span></span>
+<span id="cb14-5"><a href="#cb14-5" aria-hidden="true"></a>penguins <span class="op">|</span><span class="er">&gt;</span><span class="st"> </span><span class="kw">count</span>(species) <span class="op">|</span><span class="er">&gt;</span></span>
+<span id="cb14-6"><a href="#cb14-6" aria-hidden="true"></a><span class="st">  </span><span class="kw">ggplot</span>() <span class="op">+</span><span class="st"> </span><span class="kw">geom_bar</span>(<span class="kw">aes</span>(<span class="dt">x =</span> species, <span class="dt">y =</span> n), <span class="dt">stat =</span> <span class="st">&quot;identity&quot;</span>) <span class="op">+</span><span class="st"> </span><span class="kw">labs</span>(<span class="dt">y =</span> <span class="st">&quot;count&quot;</span>)</span>
+<span id="cb14-7"><a href="#cb14-7" aria-hidden="true"></a></span>
+<span id="cb14-8"><a href="#cb14-8" aria-hidden="true"></a><span class="co"># (c) pre-counted, y column named &quot;count&quot; (= default y-label)</span></span>
+<span id="cb14-9"><a href="#cb14-9" aria-hidden="true"></a>penguins <span class="op">|</span><span class="er">&gt;</span><span class="st"> </span><span class="kw">count</span>(species, <span class="dt">name =</span> <span class="st">&quot;count&quot;</span>) <span class="op">|</span><span class="er">&gt;</span></span>
+<span id="cb14-10"><a href="#cb14-10" aria-hidden="true"></a><span class="st">  </span><span class="kw">ggplot</span>() <span class="op">+</span><span class="st"> </span><span class="kw">geom_bar</span>(<span class="kw">aes</span>(<span class="dt">x =</span> species, <span class="dt">y =</span> count), <span class="dt">stat =</span> <span class="st">&quot;identity&quot;</span>)</span>
+<span id="cb14-11"><a href="#cb14-11" aria-hidden="true"></a></span>
+<span id="cb14-12"><a href="#cb14-12" aria-hidden="true"></a><span class="co"># (d) pre-counted, y column named &quot;asdf&quot;, explicit y-label</span></span>
+<span id="cb14-13"><a href="#cb14-13" aria-hidden="true"></a>penguins <span class="op">|</span><span class="er">&gt;</span><span class="st"> </span><span class="kw">count</span>(species, <span class="dt">name =</span> <span class="st">&quot;asdf&quot;</span>) <span class="op">|</span><span class="er">&gt;</span></span>
+<span id="cb14-14"><a href="#cb14-14" aria-hidden="true"></a><span class="st">  </span><span class="kw">ggplot</span>() <span class="op">+</span><span class="st"> </span><span class="kw">geom_bar</span>(<span class="kw">aes</span>(<span class="dt">x =</span> species, <span class="dt">y =</span> asdf), <span class="dt">stat =</span> <span class="st">&quot;identity&quot;</span>) <span class="op">+</span><span class="st"> </span><span class="kw">labs</span>(<span class="dt">y =</span> <span class="st">&quot;count&quot;</span>)</span></code></pre></div>
+<p>Three independent checks determine visual equivalence:</p>
+<ol style="list-style-type: decimal">
+<li><p><strong>Rendered bar heights</strong> — <code>equiv_rendered()</code> compares the built <code>ymax</code> values. All four forms produce the same bar heights for the same data.</p></li>
+<li><p><strong>Y-axis label</strong> — <code>equiv_labels()</code> compares the effective y-axis label. The default label for <code>stat = &quot;count&quot;</code> is <code>&quot;count&quot;</code>. For pre-counted forms, the default is the y column name (<code>&quot;n&quot;</code>, <code>&quot;count&quot;</code>, <code>&quot;asdf&quot;</code>).</p></li>
+<li><p><strong>Structural difference</strong> — <code>equiv_layers()</code> detects the <code>stat</code> and <code>y</code> aesthetic difference; <code>equiv_aes()</code> flags the missing/extra <code>y</code> mapping.</p></li>
+</ol>
+<p>Equivalence matrix (<code>mode = &quot;visual&quot;</code>):</p>
+<table>
+<colgroup>
+<col width="20%"></col>
+<col width="20%"></col>
+<col width="20%"></col>
+<col width="20%"></col>
+<col width="20%"></col>
+</colgroup>
+<thead>
+<tr class="header">
+<th></th>
+<th>(a) <code>geom_bar</code></th>
+<th>(b) <code>geom_col</code> + <code>labs(y=&quot;count&quot;)</code></th>
+<th>(c) y col = <code>&quot;count&quot;</code></th>
+<th>(d) <code>geom_col</code> + <code>labs(y=&quot;count&quot;)</code></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>(a)</strong></td>
+<td>—</td>
+<td>yes (heights + label both “count”)</td>
+<td>yes (col name “count” = stat default)</td>
+<td>yes (explicit label matches)</td>
+</tr>
+<tr class="even">
+<td><strong>(b)</strong></td>
+<td>yes</td>
+<td>—</td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr class="odd">
+<td><strong>(c)</strong></td>
+<td>yes</td>
+<td>yes</td>
+<td>—</td>
+<td>yes</td>
+</tr>
+<tr class="even">
+<td><strong>(d)</strong></td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+<p>The only cases that fail are those where the effective y-axis labels differ (e.g. <code>(a)</code> vs a pre-counted form with <code>y = n</code> and no explicit <code>labs(y = ...)</code>). When a comparison fails only on labels but passes on rendered heights, the result <code>$hint</code> will say: “Rendered output matches but labels differ. Add <code>labs()</code> to align axis/legend titles.”</p>
+<hr />
+</div>
+<div id="histogram-binning-variants" class="section level2">
+<h2>4. Histogram binning variants</h2>
+<p>All histogram calls share geom name <code>&quot;bar&quot;</code> (histogram uses <code>GeomBar</code> + <code>StatBin</code>), so <code>equiv_layers()</code> passes regardless of binning parameters. <code>equiv_aes()</code> compares the <code>x</code> aesthetic, which is the same:</p>
+<div class="sourceCode" id="cb15"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true"></a>p_hist_default  &lt;-<span class="st"> </span><span class="kw">ggplot</span>(mpg, <span class="kw">aes</span>(<span class="dt">x =</span> hwy)) <span class="op">+</span><span class="st"> </span><span class="kw">geom_histogram</span>()</span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true"></a>p_hist_bins30   &lt;-<span class="st"> </span><span class="kw">ggplot</span>(mpg, <span class="kw">aes</span>(<span class="dt">x =</span> hwy)) <span class="op">+</span><span class="st"> </span><span class="kw">geom_histogram</span>(<span class="dt">bins =</span> <span class="dv">30</span>)</span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true"></a>p_hist_binwidth &lt;-<span class="st"> </span><span class="kw">ggplot</span>(mpg, <span class="kw">aes</span>(<span class="dt">x =</span> hwy)) <span class="op">+</span><span class="st"> </span><span class="kw">geom_histogram</span>(<span class="dt">binwidth =</span> <span class="dv">3</span>)</span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true"></a></span>
+<span id="cb15-5"><a href="#cb15-5" aria-hidden="true"></a><span class="kw">equiv_plot</span>(p_hist_default, p_hist_bins30,   <span class="dt">check =</span> <span class="kw">c</span>(<span class="st">&quot;layers&quot;</span>, <span class="st">&quot;aes&quot;</span>))</span>
+<span id="cb15-6"><a href="#cb15-6" aria-hidden="true"></a><span class="co">#&gt; [PASS mode=strict] 2/2 checks passed</span></span>
+<span id="cb15-7"><a href="#cb15-7" aria-hidden="true"></a><span class="co">#&gt;   Detail:</span></span>
+<span id="cb15-8"><a href="#cb15-8" aria-hidden="true"></a><span class="co">#&gt; # A tibble: 6 × 9</span></span>
+<span id="cb15-9"><a href="#cb15-9" aria-hidden="true"></a><span class="co">#&gt;   check  source layer geom  stat  position aesthetic variable status</span></span>
+<span id="cb15-10"><a href="#cb15-10" aria-hidden="true"></a><span class="co">#&gt;   &lt;chr&gt;  &lt;chr&gt;  &lt;int&gt; &lt;chr&gt; &lt;chr&gt; &lt;chr&gt;    &lt;chr&gt;     &lt;chr&gt;    &lt;chr&gt; </span></span>
+<span id="cb15-11"><a href="#cb15-11" aria-hidden="true"></a><span class="co">#&gt; 1 layers ref        0 &lt;NA&gt;  &lt;NA&gt;  &lt;NA&gt;     &lt;NA&gt;      &lt;NA&gt;     &lt;NA&gt;  </span></span>
+<span id="cb15-12"><a href="#cb15-12" aria-hidden="true"></a><span class="co">#&gt; 2 layers ref        1 bar   bin   stack    &lt;NA&gt;      &lt;NA&gt;     &lt;NA&gt;  </span></span>
+<span id="cb15-13"><a href="#cb15-13" aria-hidden="true"></a><span class="co">#&gt; 3 layers obs        0 &lt;NA&gt;  &lt;NA&gt;  &lt;NA&gt;     &lt;NA&gt;      &lt;NA&gt;     &lt;NA&gt;  </span></span>
+<span id="cb15-14"><a href="#cb15-14" aria-hidden="true"></a><span class="co">#&gt; 4 layers obs        1 bar   bin   stack    &lt;NA&gt;      &lt;NA&gt;     &lt;NA&gt;  </span></span>
+<span id="cb15-15"><a href="#cb15-15" aria-hidden="true"></a><span class="co">#&gt; 5 aes    global     0 &lt;NA&gt;  &lt;NA&gt;  &lt;NA&gt;     x         hwy      match </span></span>
+<span id="cb15-16"><a href="#cb15-16" aria-hidden="true"></a><span class="co">#&gt; 6 aes    global     1 bar   &lt;NA&gt;  &lt;NA&gt;     x         hwy      match</span></span>
+<span id="cb15-17"><a href="#cb15-17" aria-hidden="true"></a><span class="kw">equiv_plot</span>(p_hist_default, p_hist_binwidth, <span class="dt">check =</span> <span class="kw">c</span>(<span class="st">&quot;layers&quot;</span>, <span class="st">&quot;aes&quot;</span>))</span>
+<span id="cb15-18"><a href="#cb15-18" aria-hidden="true"></a><span class="co">#&gt; [PASS mode=strict] 2/2 checks passed</span></span>
+<span id="cb15-19"><a href="#cb15-19" aria-hidden="true"></a><span class="co">#&gt;   Detail:</span></span>
+<span id="cb15-20"><a href="#cb15-20" aria-hidden="true"></a><span class="co">#&gt; # A tibble: 6 × 9</span></span>
+<span id="cb15-21"><a href="#cb15-21" aria-hidden="true"></a><span class="co">#&gt;   check  source layer geom  stat  position aesthetic variable status</span></span>
+<span id="cb15-22"><a href="#cb15-22" aria-hidden="true"></a><span class="co">#&gt;   &lt;chr&gt;  &lt;chr&gt;  &lt;int&gt; &lt;chr&gt; &lt;chr&gt; &lt;chr&gt;    &lt;chr&gt;     &lt;chr&gt;    &lt;chr&gt; </span></span>
+<span id="cb15-23"><a href="#cb15-23" aria-hidden="true"></a><span class="co">#&gt; 1 layers ref        0 &lt;NA&gt;  &lt;NA&gt;  &lt;NA&gt;     &lt;NA&gt;      &lt;NA&gt;     &lt;NA&gt;  </span></span>
+<span id="cb15-24"><a href="#cb15-24" aria-hidden="true"></a><span class="co">#&gt; 2 layers ref        1 bar   bin   stack    &lt;NA&gt;      &lt;NA&gt;     &lt;NA&gt;  </span></span>
+<span id="cb15-25"><a href="#cb15-25" aria-hidden="true"></a><span class="co">#&gt; 3 layers obs        0 &lt;NA&gt;  &lt;NA&gt;  &lt;NA&gt;     &lt;NA&gt;      &lt;NA&gt;     &lt;NA&gt;  </span></span>
+<span id="cb15-26"><a href="#cb15-26" aria-hidden="true"></a><span class="co">#&gt; 4 layers obs        1 bar   bin   stack    &lt;NA&gt;      &lt;NA&gt;     &lt;NA&gt;  </span></span>
+<span id="cb15-27"><a href="#cb15-27" aria-hidden="true"></a><span class="co">#&gt; 5 aes    global     0 &lt;NA&gt;  &lt;NA&gt;  &lt;NA&gt;     x         hwy      match </span></span>
+<span id="cb15-28"><a href="#cb15-28" aria-hidden="true"></a><span class="co">#&gt; 6 aes    global     1 bar   &lt;NA&gt;  &lt;NA&gt;     x         hwy      match</span></span></code></pre></div>
+<p>Binning parameters sit in the <code>params</code> list-column of <code>spec_layers()</code>. They can be checked explicitly with <code>equiv_params()</code> when the grader wants to enforce a specific binning choice:</p>
+<div class="sourceCode" id="cb16"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true"></a><span class="co"># Reference has no explicit bins; observation has bins = 30 — params differ</span></span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true"></a><span class="kw">equiv_params</span>(p_hist_default, p_hist_bins30, <span class="dt">layer =</span> 1L, <span class="dt">params =</span> <span class="st">&quot;bins&quot;</span>)</span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true"></a><span class="co">#&gt; [FAIL] Layer 1 parameter mismatch: bins.</span></span></code></pre></div>
+<p>The <code>pedagogical</code> mode logs <code>bins</code> vs <code>binwidth</code> usage via <code>.rule_histogram_bin_param</code>, without converting between them (the numeric values are not inter-derivable without knowing the data range).</p>
+<hr />
+</div>
+<div id="pending-work" class="section level2">
+<h2>5. Pending work</h2>
+<div id="cross-geom-stat-equivalence" class="section level3">
+<h3>5.1 Cross-geom stat equivalence</h3>
+<p>The <code>geom_count()</code> / <code>geom_point(aes(size = n))</code> + <code>count()</code> boundary is an instance of a broader class: a plot that uses a stat-computing geom on raw data vs a plot that pre-computes the same statistic and applies a simpler geom. Current canonicalisation rules operate only on the spec (geom name, aes mappings, coord, scale names). A rule that could bridge these groups would need to:</p>
+<ol style="list-style-type: decimal">
+<li>Detect a stat-computing layer (<code>stat = &quot;sum&quot;</code> for <code>geom_count</code>, <code>stat = &quot;bin&quot;</code> for <code>geom_histogram</code>, etc.).</li>
+<li>Recognise that the comparison plot provides pre-computed data whose columns match what the stat would have computed.</li>
+<li>Rewrite the spec (and possibly verify the data) to produce a common form.</li>
+</ol>
+<p>This requires integrating <code>equiv_data()</code> into the canonicalisation pipeline, which is more involved than the existing rules. See <code>next.md</code>.</p>
+</div>
+<div id="multi-dataset-layer-verification" class="section level3">
+<h3>5.2 Multi-dataset layer verification</h3>
+<p><code>spec_layers()$data_source</code> marks which layers carry their own data frame, and <code>layer_data_index()</code> locates a specific data frame within a plot. For the comparison to verify that <em>corresponding</em> layers in two plots draw from semantically equivalent data frames, a matching step is needed. The current <code>equiv_data()</code> function compares by hash (after sorting columns), but it operates on a single layer index, not on matched pairs across plots. See <code>next.md</code>. ```</p>
+</div>
+</div>
+
+
+
+<!-- code folding -->
+
+
+<!-- dynamically load mathjax for compatibility with self-contained -->
+<script>
+  (function () {
+    var script = document.createElement("script");
+    script.type = "text/javascript";
+    script.src  = "https://mathjax.rstudio.com/latest/MathJax.js?config=TeX-AMS-MML_HTMLorMML";
+    document.getElementsByTagName("head")[0].appendChild(script);
+  })();
+</script>
+
+</body>
+</html>
